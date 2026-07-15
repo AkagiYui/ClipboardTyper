@@ -18,7 +18,7 @@ AutoClipType 是一个 macOS 菜单栏工具，用来把本机剪贴板里的文
 - 支持用户明确开启的登录后自动启动，默认关闭
 - 支持英文和简体中文，默认跟随系统语言
 - 支持浅色和深色外观，默认跟随系统主题
-- 通过 Developer ID 签名并公证后分发；因需辅助功能全局控制键盘，未启用 App Sandbox（此类功能无法上架 Mac App Store）
+- 通过 Developer ID 签名并公证后分发，未启用 App Sandbox（原因见下文「为什么无法启用 App Sandbox」）
 
 ## 隐私
 
@@ -31,6 +31,20 @@ macOS 要求模拟键盘输入的 app 获得辅助功能权限。
 首次使用前，请打开：系统设置 > 隐私与安全性 > 辅助功能，然后允许 AutoClipType。
 
 设置窗口中也会显示当前辅助功能权限状态，并提供打开系统设置的按钮。
+
+## 为什么无法启用 App Sandbox
+
+AutoClipType 靠 `CGEventPost` 合成并发送键盘事件来"打字"，这属于**控制整台电脑**的行为，macOS 要求它获得**辅助功能（Accessibility）**权限。
+
+而 App Sandbox 的设计目标恰恰是禁止 app 越出自身沙盒去控制系统，两者在架构层面**根本冲突**。一旦启用 App Sandbox：
+
+- 辅助功能授权弹框**永远不会出现**；
+- app **无法**出现在「系统设置 > 隐私与安全性 > 辅助功能」列表里，用户连手动「+」添加都无法真正生效；
+- `AXIsProcessTrusted()` **始终返回 `false`**，即输入功能完全不可用。
+
+关闭 App Sandbox 后，上述一切恢复正常。这也意味着本 app **无法上架 Mac App Store**（App Store 要求必须开启 App Sandbox，且不允许此类全局键盘控制功能）——对需要辅助功能的工具类 app 来说，走 Developer ID 签名 + 公证的分发方式是标准做法。
+
+> 这一限制已由 Apple 官方开发者论坛中同类案例（菜单栏工具 + Accessibility）以及 Apple DTS 工程师的答复所证实，并非本项目的配置问题。
 
 ## Developer ID 签名与公证
 
