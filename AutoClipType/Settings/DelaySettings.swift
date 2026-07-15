@@ -1,7 +1,7 @@
 import Foundation
 
 enum DelaySettings {
-    nonisolated static let defaultCharacterDelay = 0.0
+    nonisolated static let defaultCharacterDelay = 0.02
     nonisolated static let defaultStartDelay = 0.0
     nonisolated static let characterDelayRange = 0.0...5.0
     nonisolated static let startDelayRange = 0.0...5.0

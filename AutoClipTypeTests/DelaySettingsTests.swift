@@ -3,7 +3,7 @@ import XCTest
 
 final class DelaySettingsTests: XCTestCase {
     func testDefaultDelays() {
-        XCTAssertEqual(DelaySettings.defaultCharacterDelay, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(DelaySettings.defaultCharacterDelay, 0.02, accuracy: 0.0001)
         XCTAssertEqual(DelaySettings.defaultStartDelay, 0.0, accuracy: 0.0001)
     }
 

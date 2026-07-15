@@ -36,7 +36,8 @@ struct SettingsView: View {
                         save: { settings.characterDelay = $0 }
                     ),
                     range: DelaySettings.characterDelayRange,
-                    step: DelaySettings.characterDelayStep
+                    step: DelaySettings.characterDelayStep,
+                    reset: resetCharacterDelay
                 )
 
                 delayRow(
@@ -47,7 +48,8 @@ struct SettingsView: View {
                         save: { settings.startDelay = $0 }
                     ),
                     range: DelaySettings.startDelayRange,
-                    step: DelaySettings.startDelayStep
+                    step: DelaySettings.startDelayStep,
+                    reset: resetStartDelay
                 )
             }
 
@@ -62,6 +64,11 @@ struct SettingsView: View {
                 Text("settings.hotkeyStopHint")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+
+                HStack {
+                    Spacer()
+                    Button(String(localized: "settings.restoreDefaults"), action: resetHotKey)
+                }
             }
 
             Section(String(localized: "permissions.accessibility")) {
@@ -107,7 +114,7 @@ struct SettingsView: View {
         }
     }
 
-    private func delayRow(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double) -> some View {
+    private func delayRow(title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, reset: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
             Text(title)
                 .frame(width: 130, alignment: .leading)
@@ -126,6 +133,12 @@ struct SettingsView: View {
 
             Text(String(localized: "settings.secondsUnit"))
                 .foregroundStyle(.secondary)
+
+            Button(action: reset) {
+                Image(systemName: "arrow.counterclockwise")
+            }
+            .buttonStyle(.borderless)
+            .help(String(localized: "settings.restoreDefaults"))
         }
     }
 
@@ -141,6 +154,22 @@ struct SettingsView: View {
                 save(currentValue)
             }
         )
+    }
+
+    private func resetCharacterDelay() {
+        characterDelay = DelaySettings.defaultCharacterDelay
+        settings.characterDelay = DelaySettings.defaultCharacterDelay
+    }
+
+    private func resetStartDelay() {
+        startDelay = DelaySettings.defaultStartDelay
+        settings.startDelay = DelaySettings.defaultStartDelay
+    }
+
+    private func resetHotKey() {
+        hotKey = HotKey.defaultTrigger
+        settings.hotKey = HotKey.defaultTrigger
+        AppServices.shared.registerCurrentHotKey()
     }
 
     private func loadState() {

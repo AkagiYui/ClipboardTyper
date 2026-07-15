@@ -3,8 +3,8 @@ import XCTest
 
 final class DelaySettingsRangeTests: XCTestCase {
     func testCharacterDelaySupportsZeroSeconds() {
-        XCTAssertEqual(DelaySettings.defaultCharacterDelay, 0.0, accuracy: 0.0001)
         XCTAssertEqual(DelaySettings.characterDelayRange.lowerBound, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(DelaySettings.clampCharacterDelay(0.0), 0.0, accuracy: 0.0001)
     }
 
     func testCharacterDelayClampsToHundredthPrecisionRange() {

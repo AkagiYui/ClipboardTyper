@@ -246,6 +246,22 @@
         }
       }
     },
+    "settings.restoreDefaults" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Defaults"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认"
+          }
+        }
+      }
+    },
     "settings.hotkey" : {
       "localizations" : {
         "en" : {

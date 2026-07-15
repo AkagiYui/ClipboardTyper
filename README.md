@@ -8,8 +8,9 @@ AutoClipType 是一个 macOS 菜单栏工具，用来把本机剪贴板里的文
 - 可通过菜单项或全局热键触发输入
 - 默认热键：Control + Option + V
 - 输入过程中再次按热键可停止
-- 字符间延迟可设置为 0.1 到 5 秒，默认 0.1 秒
-- 开始前延迟可设置为 0 到 5 秒
+- 字符间延迟可设置为 0 到 5 秒，默认 0.02 秒
+- 开始前延迟可设置为 0 到 5 秒，默认 0 秒
+- 延迟和热键均可一键恢复默认值
 - 换行模拟为 Enter
 - 使用 `CGEventKeyboardSetUnicodeString` 发送 Unicode 字符，支持中文和常见 Unicode 文本
 - 重要错误才请求并发送系统通知，例如缺少辅助功能权限或剪贴板没有文本
@@ -38,7 +39,7 @@ macOS 要求模拟键盘输入的 app 获得辅助功能权限。
 第一次使用 `notarytool` 前，先把公证凭据保存到本机钥匙串。这里的密码不是 Apple ID 登录密码，而是 Apple ID 的 app-specific password。
 
 ```sh
-xcrun notarytool store-credentials "AutoClipType-notary" \
+xcrun notarytool store-credentials "ClipboardTyper-notary" \
 	--apple-id "你的 Apple ID 邮箱" \
 	--team-id "4M56H5UB5R" \
 	--password "xxxx-xxxx-xxxx-xxxx"
@@ -54,7 +55,7 @@ set -euo pipefail
 PROJECT="AutoClipType.xcodeproj"
 SCHEME="AutoClipType"
 TEAM_ID="4M56H5UB5R"
-NOTARY_PROFILE="AutoClipType-notary"
+NOTARY_PROFILE="ClipboardTyper-notary"
 
 # 所有中间产物都放在 build/developer-id，方便反复测试时清理。
 BUILD_ROOT="$PWD/build/developer-id"
@@ -133,7 +134,7 @@ EOF
 如果 `notarytool submit` 返回失败，可以用输出里的 submission id 查看原因：
 
 ```sh
-xcrun notarytool log "submission-id" --keychain-profile "AutoClipType-notary"
+xcrun notarytool log "submission-id" --keychain-profile "ClipboardTyper-notary"
 ```
 
 ### 打包为 DMG
@@ -154,7 +155,7 @@ set -euo pipefail
 
 # 这里使用前面 Developer ID 流程导出的 app；它应该已经完成签名、公证和 stapler。
 APP="build/developer-id/export/AutoClipType.app"
-NOTARY_PROFILE="AutoClipType-notary"
+NOTARY_PROFILE="ClipboardTyper-notary"
 
 # DMG 相关产物统一放在 build/developer-id/dmg，最终 DMG 放在 build/developer-id。
 DMG_ROOT="$PWD/build/developer-id/dmg"
@@ -236,7 +237,7 @@ set -euo pipefail
 
 APP="build/developer-id/export/AutoClipType.app"
 INSTALLER_SIGN_ID="Developer ID Installer: 你的名字 (TEAMID)"
-NOTARY_PROFILE="AutoClipType-notary"
+NOTARY_PROFILE="ClipboardTyper-notary"
 
 PKG_ROOT="$PWD/build/developer-id/pkg"
 INSTALL_ROOT="$PKG_ROOT/root"
