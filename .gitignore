@@ -28,6 +28,11 @@ Build/
 Packages/
 Package.resolved
 
+# Signing / notarization secrets — never commit
+*.p12
+*.cer
+*.certSigningRequest
+
 # Playgrounds
 timeline.xctimeline
 playground.xcworkspace

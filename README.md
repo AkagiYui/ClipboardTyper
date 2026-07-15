@@ -50,6 +50,8 @@ AutoClipType 靠 `CGEventPost` 合成并发送键盘事件来"打字"，这属�
 
 给同事分发不经过 Mac App Store 的版本时，建议使用 Developer ID 签名并完成 Apple 公证。这样对方从浏览器、聊天工具或 AirDrop 收到 app 后，通常不需要再执行 `xattr -c`。
 
+> 📖 完全面向新人的分步教程（如何申请证书、生成 app 专用密码、导出 `.p12`、手动公证、GitHub Actions 自动公证、哪些要保密、如何配 Secret）见 [docs/NOTARIZATION.md](docs/NOTARIZATION.md)。打 tag 自动出公证包的工作流见 [.github/workflows/release.yml](.github/workflows/release.yml)。
+
 第一次使用 `notarytool` 前，先把公证凭据保存到本机钥匙串。这里的密码不是 Apple ID 登录密码，而是 Apple ID 的 app-specific password。
 
 ```sh

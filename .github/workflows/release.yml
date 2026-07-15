@@ -1,0 +1,119 @@
+name: Release
+
+# 打一个以 v 开头的 tag（如 v0.1.0）就会自动：
+#   导入证书 → 归档 → 导出 → 公证 → stapler → 打包 zip → 作为 Release 附件上传。
+# 也可以在 Actions 页面手动运行（workflow_dispatch）做一次不发布的构建测试。
+#
+# 需要在仓库 Settings > Secrets and variables > Actions 里配置这些 Secret：
+#   DEVELOPER_ID_APP_CERT_P12       Developer ID Application 证书导出的 .p12，经 base64 后的文本
+#   DEVELOPER_ID_APP_CERT_PASSWORD  导出 .p12 时你自己设置的密码
+#   NOTARY_APPLE_ID                 你的 Apple ID 邮箱
+#   NOTARY_PASSWORD                 该 Apple ID 的 app 专用密码（不是登录密码）
+#   NOTARY_TEAM_ID                  Apple Team ID（本项目为 4M56H5UB5R）
+#
+# 详细教程见 docs/NOTARIZATION.md
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write  # 需要写权限才能把产物挂到 GitHub Release
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 把 base64 的 .p12 证书导入到 CI 上的临时钥匙串。
+      # CI 机器没有你本地的钥匙串，所以证书必须通过 Secret 注入。
+      - name: Import Developer ID certificate
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.DEVELOPER_ID_APP_CERT_P12 }}
+          p12-password: ${{ secrets.DEVELOPER_ID_APP_CERT_PASSWORD }}
+
+      # 用手动签名归档。CI 里没有登录的 Apple 账号，所以不能用自动签名。
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project AutoClipType.xcodeproj \
+            -scheme AutoClipType \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -archivePath "$RUNNER_TEMP/AutoClipType.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Developer ID Application" \
+            DEVELOPMENT_TEAM=4M56H5UB5R
+
+      - name: Export .app
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>destination</key><string>export</string>
+            <key>method</key><string>developer-id</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>4M56H5UB5R</string>
+            <key>signingCertificate</key><string>Developer ID Application</string>
+            <key>stripSwiftSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/AutoClipType.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: Verify signature
+        run: |
+          APP="$RUNNER_TEMP/export/AutoClipType.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv --verbose=4 "$APP"
+
+      # 公证在 CI 里直接把凭据当参数传给 notarytool，不用钥匙串 profile。
+      - name: Notarize
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+        run: |
+          APP="$RUNNER_TEMP/export/AutoClipType.app"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notary.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notary.zip" \
+            --apple-id "$NOTARY_APPLE_ID" \
+            --team-id "$NOTARY_TEAM_ID" \
+            --password "$NOTARY_PASSWORD" \
+            --wait
+
+      - name: Staple & verify
+        run: |
+          APP="$RUNNER_TEMP/export/AutoClipType.app"
+          xcrun stapler staple "$APP"
+          xcrun stapler validate "$APP"
+          spctl -a -vv --type execute "$APP"
+
+      - name: Package
+        run: |
+          APP="$RUNNER_TEMP/export/AutoClipType.app"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/AutoClipType-${{ github.ref_name }}.zip"
+
+      # 每次运行都上传一份可下载的构建产物（手动触发时用它取包测试）。
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoClipType-${{ github.ref_name }}
+          path: ${{ runner.temp }}/AutoClipType-${{ github.ref_name }}.zip
+
+      # 只有打 tag 时才发布到 GitHub Release。
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ runner.temp }}/AutoClipType-${{ github.ref_name }}.zip
