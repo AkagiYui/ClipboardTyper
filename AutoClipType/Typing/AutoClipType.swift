@@ -89,14 +89,12 @@ final class AutoClipType {
     }
 
     private static func postReturn() {
-        guard let source = CGEventSource(stateID: .hidSystemState),
-              let keyDown = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_Return), keyDown: true),
-              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_Return), keyDown: false) else {
+        guard let source = CGEventSource(stateID: .hidSystemState) else {
             return
         }
 
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
+        postKey(CGKeyCode(kVK_Return), keyDown: true, flags: [], source: source)
+        postKey(CGKeyCode(kVK_Return), keyDown: false, flags: [], source: source)
     }
 
     private static func postUnicode(_ text: String) {
@@ -105,6 +103,10 @@ final class AutoClipType {
               let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else {
             return
         }
+
+        // Override any physical modifier keys still held from the trigger hotkey.
+        keyDown.flags = []
+        keyUp.flags = []
 
         let utf16 = Array(text.utf16)
         utf16.withUnsafeBufferPointer { buffer in
@@ -123,20 +125,25 @@ final class AutoClipType {
             return
         }
 
+        // Explicitly drive the modifier state so physical modifier keys still
+        // held from the trigger hotkey don't leak into the synthesized events.
+        let flags: CGEventFlags = stroke.usesShift ? .maskShift : []
+
         if stroke.usesShift {
-            postKey(CGKeyCode(kVK_Shift), keyDown: true, source: source)
+            postKey(CGKeyCode(kVK_Shift), keyDown: true, flags: flags, source: source)
         }
-        postKey(stroke.keyCode, keyDown: true, source: source)
-        postKey(stroke.keyCode, keyDown: false, source: source)
+        postKey(stroke.keyCode, keyDown: true, flags: flags, source: source)
+        postKey(stroke.keyCode, keyDown: false, flags: flags, source: source)
         if stroke.usesShift {
-            postKey(CGKeyCode(kVK_Shift), keyDown: false, source: source)
+            postKey(CGKeyCode(kVK_Shift), keyDown: false, flags: [], source: source)
         }
     }
 
-    private static func postKey(_ keyCode: CGKeyCode, keyDown: Bool, source: CGEventSource) {
+    private static func postKey(_ keyCode: CGKeyCode, keyDown: Bool, flags: CGEventFlags, source: CGEventSource) {
         guard let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: keyDown) else {
             return
         }
+        event.flags = flags
         event.post(tap: .cghidEventTap)
     }
 }

@@ -84,10 +84,14 @@ struct SettingsView: View {
                     Spacer()
 
                     Button(String(localized: "permissions.openSystemSettings")) {
-                        if !appState.accessibilityTrusted {
+                        if appState.accessibilityTrusted {
+                            // Already granted: let the user jump to Settings to review or revoke.
+                            PermissionService.openAccessibilitySettings()
+                        } else {
+                            // Not granted: the system prompt already offers "打开系统设置",
+                            // so just request and let that dialog guide the user.
                             PermissionService.requestAccessibility()
                         }
-                        PermissionService.openAccessibilitySettings()
                     }
                 }
             }
