@@ -519,12 +519,12 @@ jobs:
     runs-on: macos-15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 把 base64 的 .p12 证书导入到 CI 上的临时钥匙串。
       # CI 机器没有你本地的钥匙串，所以证书必须通过 Secret 注入。
       - name: Import Developer ID certificate
-        uses: apple-actions/import-codesign-certs@v3
+        uses: apple-actions/import-codesign-certs@v7
         with:
           p12-file-base64: ${{ secrets.DEVELOPER_ID_APP_CERT_P12 }}
           p12-password: ${{ secrets.DEVELOPER_ID_APP_CERT_PASSWORD }}
@@ -598,7 +598,7 @@ jobs:
 
       # 每次运行都上传一份可下载的构建产物（手动触发时用它取包测试）。
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AutoClipType-${{ github.ref_name }}
           path: ${{ runner.temp }}/AutoClipType-${{ github.ref_name }}.zip
@@ -606,7 +606,7 @@ jobs:
       # 只有打 tag 时才发布到 GitHub Release。
       - name: Attach to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ runner.temp }}/AutoClipType-${{ github.ref_name }}.zip
 ```
