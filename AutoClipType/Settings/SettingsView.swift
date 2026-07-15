@@ -54,21 +54,24 @@ struct SettingsView: View {
             }
 
             Section(String(localized: "settings.hotkey")) {
-                HotKeyRecorderView(hotKey: $hotKey)
-                    .frame(height: 30)
-                    .onChange(of: hotKey) { _, newValue in
-                        settings.hotKey = newValue
-                        AppServices.shared.registerCurrentHotKey()
+                HStack(spacing: 12) {
+                    HotKeyRecorderView(hotKey: $hotKey)
+                        .frame(height: 30)
+                        .onChange(of: hotKey) { _, newValue in
+                            settings.hotKey = newValue
+                            AppServices.shared.registerCurrentHotKey()
+                        }
+
+                    Button(action: resetHotKey) {
+                        Image(systemName: "arrow.counterclockwise")
                     }
+                    .buttonStyle(.borderless)
+                    .help(String(localized: "settings.restoreDefaults"))
+                }
 
                 Text("settings.hotkeyStopHint")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-
-                HStack {
-                    Spacer()
-                    Button(String(localized: "settings.restoreDefaults"), action: resetHotKey)
-                }
             }
 
             Section(String(localized: "permissions.accessibility")) {
@@ -81,6 +84,9 @@ struct SettingsView: View {
                     Spacer()
 
                     Button(String(localized: "permissions.openSystemSettings")) {
+                        if !appState.accessibilityTrusted {
+                            PermissionService.requestAccessibility()
+                        }
                         PermissionService.openAccessibilitySettings()
                     }
                 }
@@ -98,12 +104,13 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(20)
+        // Constrain width only; height is left to the content so the hosting
+        // controller can size the window to fit (see SettingsWindowController).
         .frame(
             minWidth: SettingsWindowLayout.minimumContentSize.width,
-            idealWidth: SettingsWindowLayout.defaultContentSize.width,
-            minHeight: SettingsWindowLayout.minimumContentSize.height,
-            idealHeight: SettingsWindowLayout.defaultContentSize.height
+            idealWidth: SettingsWindowLayout.defaultContentSize.width
         )
+        .fixedSize(horizontal: false, vertical: true)
         .navigationTitle(String(localized: "settings.title"))
         .onAppear(perform: loadState)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

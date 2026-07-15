@@ -26,6 +26,7 @@ final class AutoClipType {
 
         guard PermissionService.isAccessibilityTrusted else {
             appState.accessibilityTrusted = false
+            PermissionService.requestAccessibility()
             appState.lastErrorMessage = String(localized: "notification.accessibilityMissing.title")
             notificationService.notifyImportantError(titleKey: "notification.accessibilityMissing.title")
             return

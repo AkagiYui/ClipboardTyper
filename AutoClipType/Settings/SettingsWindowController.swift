@@ -27,12 +27,15 @@ final class SettingsWindowController {
             .environment(services.appState)
 
         let hostingController = NSHostingController(rootView: rootView)
+        // Let SwiftUI's fitting size drive the window height so it always shows
+        // the full content instead of a hardcoded height that can clip rows.
+        hostingController.sizingOptions = [.preferredContentSize]
+
         let window = NSWindow(contentViewController: hostingController)
         window.title = String(localized: "settings.title")
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
         window.contentMinSize = SettingsWindowLayout.minimumContentSize
-        window.setContentSize(SettingsWindowLayout.defaultContentSize)
         window.center()
 
         self.window = window
