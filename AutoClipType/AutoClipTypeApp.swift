@@ -2,7 +2,7 @@
 //  AutoClipTypeApp.swift
 //  AutoClipType
 //
-//  Created by alya on 11/6/26.
+//  Created by AkagiYui on 11/6/26.
 //
 
 import SwiftUI
